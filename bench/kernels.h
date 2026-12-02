@@ -558,3 +558,24 @@ KINL void NAME(uint8_t *registers, int *reghisto) {                             
 }
 DEF_D4S(d_4h_s64, 64) DEF_D4S(d_4h_s66, 66) DEF_D4S(d_4h_s72, 72) DEF_D4S(d_4h_s80, 80)
 DEF_R4S(r_4h_s64, 64) DEF_R4S(r_4h_s66, 66) DEF_R4S(r_4h_s72, 72) DEF_R4S(r_4h_s80, 80)
+
+/* Raw: padded copies, but the PR's byte loads (gcc on x86 prefers reloading
+ * bytes to shifting them out of the word). */
+KINL void r_4h_padb(uint8_t *registers, int *reghisto) {
+    int h[4][68] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];
+    uint64_t *word = (uint64_t *)registers;
+    int zeros = 0;
+    for (int j = 0; j < 16384 / 8; j++) {
+        if (*word == 0) {
+            zeros += 8;
+        } else {
+            uint8_t *bytes = (uint8_t *)word;
+            h0[bytes[0]]++; h1[bytes[1]]++; h2[bytes[2]]++; h3[bytes[3]]++;
+            h0[bytes[4]]++; h1[bytes[5]]++; h2[bytes[6]]++; h3[bytes[7]]++;
+        }
+        word++;
+    }
+    reghisto[0] += zeros;
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];
+}

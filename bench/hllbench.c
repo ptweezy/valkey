@@ -113,7 +113,7 @@ static double now_ns(void) {
 RUN(d_base) RUN(d_head) RUN(d_1h_words) RUN(d_4h_bytes) RUN(d_2h_words)
 RUN(r_base) RUN(r_head) RUN(r_zeros)
 RUN(d_head_mc) RUN(d_4h_ilv) RUN(d_4h_pad) RUN(d_2h_ilv) RUN(r_4h_ilv) RUN(d_8h) RUN(d_16h) RUN(r_8h) RUN(r_head_w) RUN(d_pr8) RUN(r_pr8) RUN(d_ptr8) RUN(r_ptr8) RUN(d_4h_padp) RUN(d_8h_padp) RUN(r_4h_padp)
-RUN(d_4h_s64) RUN(d_4h_s66) RUN(d_4h_s72) RUN(d_4h_s80) RUN(r_4h_s64) RUN(r_4h_s66) RUN(r_4h_s72) RUN(r_4h_s80)
+RUN(d_4h_s64) RUN(d_4h_s66) RUN(d_4h_s72) RUN(d_4h_s80) RUN(r_4h_s64) RUN(r_4h_s66) RUN(r_4h_s72) RUN(r_4h_s80) RUN(r_4h_padb)
 #ifdef EXTRA_RUNS
 EXTRA_RUNS
 #endif
@@ -131,7 +131,7 @@ static struct variant variants[] = {
     {"d_ptr8", run_d_ptr8, 0}, {"r_ptr8", run_r_ptr8, 1},
     {"d_4h_padp", run_d_4h_padp, 0}, {"d_8h_padp", run_d_8h_padp, 0}, {"r_4h_padp", run_r_4h_padp, 1},
     {"d_4h_s64", run_d_4h_s64, 0}, {"d_4h_s66", run_d_4h_s66, 0}, {"d_4h_s72", run_d_4h_s72, 0}, {"d_4h_s80", run_d_4h_s80, 0},
-    {"r_4h_s64", run_r_4h_s64, 1}, {"r_4h_s66", run_r_4h_s66, 1}, {"r_4h_s72", run_r_4h_s72, 1}, {"r_4h_s80", run_r_4h_s80, 1},
+    {"r_4h_s64", run_r_4h_s64, 1}, {"r_4h_s66", run_r_4h_s66, 1}, {"r_4h_s72", run_r_4h_s72, 1}, {"r_4h_s80", run_r_4h_s80, 1}, {"r_4h_padb", run_r_4h_padb, 1},
 #ifdef EXTRA_VARIANTS
     EXTRA_VARIANTS
 #endif
