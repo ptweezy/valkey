@@ -75,3 +75,18 @@ jobs:
           path: |
             bench/matrix.txt
             server.txt
+
+  big-endian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Branch histograms match unstable on little- and big-endian (s390x under qemu)
+        working-directory: be
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-s390x-linux-gnu qemu-user-static
+          gcc -std=gnu11 -O2 -o be-test-le be-test.c && ./be-test-le
+          s390x-linux-gnu-gcc -std=gnu11 -O2 -static -o be-test-be be-test.c
+          file be-test-be
+          qemu-s390x-static ./be-test-be
