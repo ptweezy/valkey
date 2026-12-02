@@ -530,3 +530,31 @@ KINL void r_4h_padp(uint8_t *registers, int *reghisto) {
     reghisto[0] += zeros;
     for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];
 }
+
+/* ---- 4 copies in one array with a stride of S counters (68 = d_4h_padp) ---- */
+#define DEF_D4S(NAME, S)                                                                  \
+KINL void NAME(uint8_t *registers, int *reghisto) {                                       \
+    int h[4][S];                                                                          \
+    memset(h, 0, sizeof(h));                                                              \
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];                                   \
+    uint8_t *r = registers;                                                               \
+    for (int j = 0; j < 1024; j++) { LOADAB INC16(h0, h1, h2, h3, h0, h1, h2, h3) r += 12; } \
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];            \
+}
+#define DEF_R4S(NAME, S)                                                                  \
+KINL void NAME(uint8_t *registers, int *reghisto) {                                       \
+    int h[4][S];                                                                          \
+    memset(h, 0, sizeof(h));                                                              \
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];                                   \
+    int zeros = 0;                                                                        \
+    for (int j = 0; j < 16384; j += 8) {                                                  \
+        uint64_t w;                                                                       \
+        memcpy(&w, registers + j, 8);                                                     \
+        if (w == 0) zeros += 8;                                                           \
+        else { RINC8(h0, h1, h2, h3, h0, h1, h2, h3) }                                    \
+    }                                                                                     \
+    reghisto[0] += zeros;                                                                 \
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];            \
+}
+DEF_D4S(d_4h_s64, 64) DEF_D4S(d_4h_s66, 66) DEF_D4S(d_4h_s72, 72) DEF_D4S(d_4h_s80, 80)
+DEF_R4S(r_4h_s64, 64) DEF_R4S(r_4h_s66, 66) DEF_R4S(r_4h_s72, 72) DEF_R4S(r_4h_s80, 80)
