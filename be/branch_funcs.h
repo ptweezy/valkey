@@ -1,4 +1,4 @@
-/* Extracted from src/hyperloglog.c on hll-histogram-pad. */
+/* Extracted from src/hyperloglog.c at 9937b3f, the PR head. */
 static void hllDenseRegHisto(uint8_t *registers, int *reghisto) {
     int j;
 
@@ -9,9 +9,9 @@ static void hllDenseRegHisto(uint8_t *registers, int *reghisto) {
         /* Most registers hold one of a few values, so incrementing a single
          * histogram makes each increment wait on the previous store to the
          * same counter. Spread the increments over four histograms and add
-         * them up at the end. The histograms are 68 counters apart, so that a
-         * value doesn't sit at the same offset within a cache line in every
-         * histogram, which is measurably faster on Neoverse cores. */
+         * them up at the end. The histograms are 68 counters apart rather
+         * than 64, so a value's counters sit at different offsets within
+         * their cache lines, which is faster on Neoverse cores. */
         int h[4][68] = {{0}};
         int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];
         uint8_t *r = registers;

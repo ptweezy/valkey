@@ -12,9 +12,8 @@ permissions:
   contents: read
 
 env:
-  BASE_SHA: 5804dbfa497feede7378d69d6e549774d30d185c # unstable at the last merge into the PR
-  HEAD_REF: hll-histogram-4way # the PR as reviewed (4 histograms)
-  CAND_REF: hll-histogram-8way # candidate (8 histograms, memcpy loads)
+  BASE_SHA: c0e9bcc3e9c5a4394de0fa8ab30ca5fd2e952e4b # merge base of the PR
+  HEAD_REF: hll-histogram-4way # the PR
   RUN_SERVER: "no" # set to "yes" to build valkey and run the server-level benchmark
 
 jobs:
@@ -43,15 +42,14 @@ jobs:
           if command -v clang >/dev/null; then ccs="$ccs clang"; fi
           ./run-matrix.sh $ccs | tee matrix.txt
 
-      - name: Build valkey (merge base, PR head, candidate)
+      - name: Build valkey (merge base and PR)
         if: env.RUN_SERVER == 'yes'
         run: |
           git init -q src-base
           git -C src-base fetch -q --depth 1 https://github.com/valkey-io/valkey.git "$BASE_SHA"
           git -C src-base checkout -q FETCH_HEAD
           git clone -q --depth 1 -b "$HEAD_REF" https://github.com/ptweezy/valkey.git src-head
-          git clone -q --depth 1 -b "$CAND_REF" https://github.com/ptweezy/valkey.git src-cand
-          for t in src-base src-head src-cand; do
+          for t in src-base src-head; do
             echo "$t: $(git -C $t log --oneline -1)"
             make -s -C $t -j"$(nproc)" BUILD_TLS=no valkey-server
           done
@@ -60,7 +58,7 @@ jobs:
         if: env.RUN_SERVER == 'yes'
         run: |
           python3 bench/server_bench.py --base src-base/src/valkey-server --head src-head/src/valkey-server \
-            --extra cand=src-cand/src/valkey-server --rounds 7 --server-cpu 2 --client-cpu 3 | tee server.txt
+            --rounds 7 --server-cpu 2 --client-cpu 3 | tee server.txt
           {
             echo "### ${{ matrix.runner }}"
             awk -F: '/CPU part/ {print "CPU part:" $2; exit}' /proc/cpuinfo
