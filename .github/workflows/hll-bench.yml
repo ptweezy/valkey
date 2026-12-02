@@ -15,6 +15,7 @@ env:
   BASE_SHA: 5804dbfa497feede7378d69d6e549774d30d185c # unstable at the last merge into the PR
   HEAD_REF: hll-histogram-4way # the PR as reviewed (4 histograms)
   CAND_REF: hll-histogram-8way # candidate (8 histograms, memcpy loads)
+  RUN_SERVER: "no" # set to "yes" to build valkey and run the server-level benchmark
 
 jobs:
   bench:
@@ -36,13 +37,14 @@ jobs:
       - name: Function-level histogram benchmark
         working-directory: bench
         env:
-          V: d_base,d_head,d_pr8,r_base,r_head,r_pr8
+          V: d_base,d_head,d_pr8,d_ptr8,r_base,r_head,r_pr8,r_ptr8
         run: |
           ccs=gcc
           if command -v clang >/dev/null; then ccs="$ccs clang"; fi
           ./run-matrix.sh $ccs | tee matrix.txt
 
       - name: Build valkey (merge base, PR head, candidate)
+        if: env.RUN_SERVER == 'yes'
         run: |
           git init -q src-base
           git -C src-base fetch -q --depth 1 https://github.com/valkey-io/valkey.git "$BASE_SHA"
@@ -55,6 +57,7 @@ jobs:
           done
 
       - name: Server-level PFCOUNT benchmark
+        if: env.RUN_SERVER == 'yes'
         run: |
           python3 bench/server_bench.py --base src-base/src/valkey-server --head src-head/src/valkey-server \
             --extra cand=src-cand/src/valkey-server --rounds 7 --server-cpu 2 --client-cpu 3 | tee server.txt
@@ -68,6 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hll-bench-${{ matrix.runner }}
+          if-no-files-found: ignore
           path: |
             bench/matrix.txt
             server.txt

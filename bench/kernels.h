@@ -424,3 +424,79 @@ KINL void r_pr8(uint8_t *registers, int *reghisto) {
         reghisto[j] += h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
     }
 }
+
+/* ---- 8-copy formulations (gcc on aarch64 spills in d_pr8; d_ptr8 keeps a base register per copy) ---- */
+/* 8-copy formulations, to see which one gcc on aarch64 keeps in base registers. */
+#ifndef intrev64ifbe
+#define intrev64ifbe(v) (v)
+#endif
+#define INC16(H0, H1, H2, H3, H4, H5, H6, H7)                                            \
+    H0[a & 63]++; H1[(a >> 6) & 63]++; H2[(a >> 12) & 63]++; H3[(a >> 18) & 63]++;       \
+    H4[(a >> 24) & 63]++; H5[(a >> 30) & 63]++; H6[(a >> 36) & 63]++; H7[(a >> 42) & 63]++; \
+    H0[b & 63]++; H1[(b >> 6) & 63]++; H2[(b >> 12) & 63]++; H3[(b >> 18) & 63]++;       \
+    H4[(b >> 24) & 63]++; H5[(b >> 30) & 63]++; H6[(b >> 36) & 63]++; H7[(b >> 42) & 63]++;
+#define LOADAB uint64_t a, b; memcpy(&a, r, 8); memcpy(&b, r + 4, 8); a = intrev64ifbe(a); b = intrev64ifbe(b) >> 16;
+
+/* separate arrays, reghisto is copy 0 */
+KINL void d_sep8(uint8_t *registers, int *reghisto) {
+    int h1[64] = {0}, h2[64] = {0}, h3[64] = {0}, h4[64] = {0}, h5[64] = {0}, h6[64] = {0}, h7[64] = {0};
+    int *h0 = reghisto;
+    uint8_t *r = registers;
+    for (int j = 0; j < 1024; j++) { LOADAB INC16(h0, h1, h2, h3, h4, h5, h6, h7) r += 12; }
+    for (int j = 0; j < 64; j++) reghisto[j] += h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
+}
+/* one 2D array, pointer per copy */
+KINL void d_ptr8(uint8_t *registers, int *reghisto) {
+    int h[8][64] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3], *h4 = h[4], *h5 = h[5], *h6 = h[6], *h7 = h[7];
+    uint8_t *r = registers;
+    for (int j = 0; j < 1024; j++) { LOADAB INC16(h0, h1, h2, h3, h4, h5, h6, h7) r += 12; }
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
+}
+/* one array, copy-major with 64-int stride, explicit offsets */
+KINL void d_flat8(uint8_t *registers, int *reghisto) {
+    int h[8 * 64] = {0};
+    uint8_t *r = registers;
+    for (int j = 0; j < 1024; j++) {
+        LOADAB
+        h[(a & 63)]++; h[64 + ((a >> 6) & 63)]++; h[128 + ((a >> 12) & 63)]++; h[192 + ((a >> 18) & 63)]++;
+        h[256 + ((a >> 24) & 63)]++; h[320 + ((a >> 30) & 63)]++; h[384 + ((a >> 36) & 63)]++; h[448 + ((a >> 42) & 63)]++;
+        h[(b & 63)]++; h[64 + ((b >> 6) & 63)]++; h[128 + ((b >> 12) & 63)]++; h[192 + ((b >> 18) & 63)]++;
+        h[256 + ((b >> 24) & 63)]++; h[320 + ((b >> 30) & 63)]++; h[384 + ((b >> 36) & 63)]++; h[448 + ((b >> 42) & 63)]++;
+        r += 12;
+    }
+    for (int j = 0; j < 64; j++) {
+        int s = 0;
+        for (int k = 0; k < 8; k++) s += h[64 * k + j];
+        reghisto[j] += s;
+    }
+}
+#define RINC8(H0, H1, H2, H3, H4, H5, H6, H7)                                             \
+    H0[w & 0xff]++; H1[(w >> 8) & 0xff]++; H2[(w >> 16) & 0xff]++; H3[(w >> 24) & 0xff]++; \
+    H4[(w >> 32) & 0xff]++; H5[(w >> 40) & 0xff]++; H6[(w >> 48) & 0xff]++; H7[w >> 56]++;
+KINL void r_sep8(uint8_t *registers, int *reghisto) {
+    int h1[64] = {0}, h2[64] = {0}, h3[64] = {0}, h4[64] = {0}, h5[64] = {0}, h6[64] = {0}, h7[64] = {0};
+    int *h0 = reghisto;
+    int zeros = 0;
+    for (int j = 0; j < 16384; j += 8) {
+        uint64_t w;
+        memcpy(&w, registers + j, 8);
+        if (w == 0) zeros += 8;
+        else { RINC8(h0, h1, h2, h3, h4, h5, h6, h7) }
+    }
+    reghisto[0] += zeros;
+    for (int j = 0; j < 64; j++) reghisto[j] += h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
+}
+KINL void r_ptr8(uint8_t *registers, int *reghisto) {
+    int h[8][64] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3], *h4 = h[4], *h5 = h[5], *h6 = h[6], *h7 = h[7];
+    int zeros = 0;
+    for (int j = 0; j < 16384; j += 8) {
+        uint64_t w;
+        memcpy(&w, registers + j, 8);
+        if (w == 0) zeros += 8;
+        else { RINC8(h0, h1, h2, h3, h4, h5, h6, h7) }
+    }
+    reghisto[0] += zeros;
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
+}
