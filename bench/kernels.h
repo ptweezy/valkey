@@ -343,7 +343,7 @@ KINL void r_head_w(uint8_t *registers, int *reghisto) {
     for (int j = 0; j < 64; j++) reghisto[j] += h1[j] + h2[j] + h3[j];
 }
 
-/* ---- exact code from branch hll-histogram-8way (intrev64ifbe is a no-op on LE) ---- */
+/* ---- 8 separate histograms, an earlier candidate (intrev64ifbe is a no-op on LE) ---- */
 #ifndef intrev64ifbe
 #define intrev64ifbe(v) (v)
 #endif
