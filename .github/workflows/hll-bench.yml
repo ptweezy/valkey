@@ -37,7 +37,7 @@ jobs:
       - name: Function-level histogram benchmark
         working-directory: bench
         env:
-          V: d_base,d_head,d_pr8,d_ptr8,r_base,r_head,r_pr8,r_ptr8
+          V: d_base,d_head,d_head_mc,d_4h_padp,d_pr8,d_8h_padp,r_base,r_head,r_head_w,r_4h_padp,r_pr8
         run: |
           ccs=gcc
           if command -v clang >/dev/null; then ccs="$ccs clang"; fi

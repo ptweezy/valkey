@@ -500,3 +500,33 @@ KINL void r_ptr8(uint8_t *registers, int *reghisto) {
     reghisto[0] += zeros;
     for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
 }
+
+/* ---- padded layouts in pointer form: copy k starts 272*k bytes in, so the
+ * same value in different copies is 16 bytes apart within a line ---- */
+KINL void d_4h_padp(uint8_t *registers, int *reghisto) {
+    int h[4][68] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];
+    uint8_t *r = registers;
+    for (int j = 0; j < 1024; j++) { LOADAB INC16(h0, h1, h2, h3, h0, h1, h2, h3) r += 12; }
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];
+}
+KINL void d_8h_padp(uint8_t *registers, int *reghisto) {
+    int h[8][68] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3], *h4 = h[4], *h5 = h[5], *h6 = h[6], *h7 = h[7];
+    uint8_t *r = registers;
+    for (int j = 0; j < 1024; j++) { LOADAB INC16(h0, h1, h2, h3, h4, h5, h6, h7) r += 12; }
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j] + h4[j] + h5[j] + h6[j] + h7[j];
+}
+KINL void r_4h_padp(uint8_t *registers, int *reghisto) {
+    int h[4][68] = {{0}};
+    int *h0 = h[0], *h1 = h[1], *h2 = h[2], *h3 = h[3];
+    int zeros = 0;
+    for (int j = 0; j < 16384; j += 8) {
+        uint64_t w;
+        memcpy(&w, registers + j, 8);
+        if (w == 0) zeros += 8;
+        else { RINC8(h0, h1, h2, h3, h0, h1, h2, h3) }
+    }
+    reghisto[0] += zeros;
+    for (int j = 0; j < 64; j++) reghisto[j] += h0[j] + h1[j] + h2[j] + h3[j];
+}
